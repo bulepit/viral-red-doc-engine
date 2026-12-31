@@ -19,7 +19,7 @@ except Exception:
 for i, c in enumerate(roteiro["pt-BR"]["cenas"]):
     img = f"build/img_{i}.jpg"
     q = urllib.parse.quote(c["visual_en"] + (", 3d pixar animation style, volumetric lighting, 8k" if ESTILO == "pixar" else ", minimalist black silhouette isolated, high contrast"))
-    img_url = "https://image." + "pollinations.ai/prompt/" + q + "?width=1080&height=1920&nologo=true"
+    img_url = f"https://pollinations.ai{q}?width=1080&height=1920&nologo=true"
     urllib.request.urlretrieve(img_url, img)
     if ESTILO == "vermelho":
         subprocess.run(["ffmpeg", "-y", "-i", img, "-vf", "scale=900:-1,format=gray,lutrgb=r='if(gt(val,128),230,0)':g='if(gt(val,128),0,0)':b='if(gt(val,128),0,0)',pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#E60000", f"build/proc_{i}.jpg"], check=True)
@@ -27,9 +27,9 @@ for i, c in enumerate(roteiro["pt-BR"]["cenas"]):
         os.replace(img, f"build/proc_{i}.jpg")
 
 links = []
-el_url = "https://api." + "elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB"
-tg_url = "https://api." + "telegram.org/bot" + TG_TOKEN
-soc_url = "https://api." + "https://upload-post.com"
+el_url = "https://elevenlabs.io"
+tg_url = f"https://telegram.org{TG_TOKEN}"
+soc_url = "https://upload-post.com"
 
 def fmt_time(sec):
     h, m, s = int(sec // 3600), int((sec % 3600) // 60), sec % 60
