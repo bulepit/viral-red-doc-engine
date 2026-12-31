@@ -1,46 +1,66 @@
-name: Render e Publicar Videos
+name: Fabrica Automatica de Videos
+
 on:
   schedule:
-    - cron: '0 12 * * *'
-    - cron: '0 21 * * *'
+    - cron: '0 12 * * *' # 09:00 Brasilia (UTC-3)
+    - cron: '0 21 * * *' # 18:00 Brasilia (UTC-3)
   repository_dispatch:
     types: [gerar_video]
   workflow_dispatch:
     inputs:
       estilo:
+        description: 'Estilo (vermelho ou pixar)'
         required: true
         default: 'vermelho'
       tema:
+        description: 'Tema especifico ou AUTO'
         required: true
         default: 'AUTO'
+
+permissions:
+  contents: write
+
 jobs:
-  produzir:
+  produzir-e-publicar:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar FFmpeg e fontes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-          pip install openai requests
-      - env:
+
+      - name: Instalar dependencias Python
+        run: pip install openai requests
+
+      - name: Gerar Roteiro Viral (Trend Hunter)
+        env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'vermelho' }}
+          TEMA: ${{ github.event.client_payload.tema || github.event.inputs.tema || 'AUTO' }}
+        run: python trend_hunter.py
+
+      - name: Renderizar e Publicar Videos (Video Engine)
+        env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           SOCIAL_API_KEY: ${{ secrets.SOCIAL_API_KEY }}
-          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || (github.event.schedule == '0 21 * * *' && 'pixar' || 'vermelho') }}
-          TEMA: ${{ github.event.client_payload.tema || github.event.inputs.tema || 'AUTO' }}
+          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'vermelho' }}
+        run: python video_engine.py
+
+      - name: Salvar historico de temas no GitHub
         run: |
-          python trend_hunter.py
-          python video_engine.py
-      - run: |
-          git config user.email "bot@telesuperacao.local"
-          git config user.name "TeleSuperacao Bot"
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
           git add historico_temas.json
-          git commit -m "Atualiza historico" || exit 0
+          git diff --quiet && git diff --staged --quiet || git commit -m "Atualiza historico de temas"
           git push
