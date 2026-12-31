@@ -1,17 +1,17 @@
-name: Fabrica Automatica de Videos
+﻿name: Fabrica Automatica de Videos
 
 on:
   schedule:
-    - cron: '0 12 * * *' # 09:00 Brasilia (UTC-3)
-    - cron: '0 21 * * *' # 18:00 Brasilia (UTC-3)
+    - cron: '0 12 * * *' # 09:00 Brasilia
+    - cron: '0 21 * * *' # 18:00 Brasilia
   repository_dispatch:
     types: [gerar_video]
   workflow_dispatch:
     inputs:
       estilo:
-        description: 'Estilo (vermelho ou pixar)'
+        description: 'Estilo (pixar ou vermelho)'
         required: true
-        default: 'vermelho'
+        default: 'pixar'
       tema:
         description: 'Tema especifico ou AUTO'
         required: true
@@ -32,49 +32,49 @@ jobs:
       - name: 2. Instalar FFmpeg e fontes
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation imagemagick
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
 
       - name: 3. Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: 4. Instalar dependencias Python
+      - name: 4. Instalar dependencias 100% gratuitas
         run: |
           python -m pip install --upgrade pip
-          pip install openai requests pillow moviepy==1.0.3 gTTS elevenlabs python-dotenv beautifulsoup4
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install openai requests edge-tts kaggle python-dotenv
 
-      - name: 5. Verificar ficheiros base e chaves
+      - name: 5. Configurar Kaggle API (se disponivel)
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
           if [ ! -f historico_temas.json ]; then echo "[]" > historico_temas.json; fi
-          if [ -z "$OPENAI_API_KEY" ]; then echo "::error::Falta configurar OPENAI_API_KEY nos Secrets do GitHub!"; exit 1; fi
-          echo "Ambiente verificado com sucesso!"
+          if [ -n "$KAGGLE_USERNAME" ] && [ -n "$KAGGLE_KEY" ]; then
+            mkdir -p ~/.kaggle
+            echo "{\"username\":\"$KAGGLE_USERNAME\",\"key\":\"$KAGGLE_KEY\"}" > ~/.kaggle/kaggle.json
+            chmod 600 ~/.kaggle/kaggle.json
+          fi
 
-      - name: 6. Gerar Roteiro Viral (Trend Hunter)
+      - name: 6. Gerar Roteiro Viral (Rotacao Gratuita NVIDIA/Groq/OpenRouter)
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'vermelho' }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'pixar' }}
           TEMA: ${{ github.event.client_payload.tema || github.event.inputs.tema || 'AUTO' }}
         run: python -u trend_hunter.py
 
-      - name: 7. Renderizar e Publicar Videos (Video Engine)
+      - name: 7. Renderizar e Publicar Videos
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           SOCIAL_API_KEY: ${{ secrets.SOCIAL_API_KEY }}
-          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'vermelho' }}
-          TEMA: ${{ github.event.client_payload.tema || github.event.inputs.tema || 'AUTO' }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'pixar' }}
         run: python -u video_engine.py
 
-      - name: 8. Salvar historico de temas no GitHub
+      - name: 8. Salvar historico de temas
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
@@ -82,6 +82,4 @@ jobs:
           if ! git diff --staged --quiet; then
             git commit -m "Atualiza historico de temas"
             git push
-          else
-            echo "Nenhuma alteracao no historico de temas."
           fi
