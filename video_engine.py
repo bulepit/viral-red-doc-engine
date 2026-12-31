@@ -9,10 +9,17 @@ SOCIAL_KEY = os.environ.get("SOCIAL_API_KEY", "")
 roteiro = json.load(open("roteiro_atual.json", encoding="utf-8"))
 os.makedirs("build", exist_ok=True)
 
+bgm_path = "build/bgm.mp3"
+bgm_url = "https://pixabay.com" if ESTILO == "vermelho" else "https://pixabay.com"
+try:
+    urllib.request.urlretrieve(bgm_url, bgm_path)
+except Exception:
+    bgm_path = None
+
 for i, c in enumerate(roteiro["pt-BR"]["cenas"]):
     img = f"build/img_{i}.jpg"
     q = urllib.parse.quote(c["visual_en"] + (", 3d pixar animation style, volumetric lighting, 8k" if ESTILO == "pixar" else ", minimalist black silhouette isolated, high contrast"))
-    img_url = "https://image." + f"pollinations.ai/prompt/{q}?width=1080&height=1920&nologo=true"
+    img_url = "https://image." + "pollinations.ai/prompt/" + q + "?width=1080&height=1920&nologo=true"
     urllib.request.urlretrieve(img_url, img)
     if ESTILO == "vermelho":
         subprocess.run(["ffmpeg", "-y", "-i", img, "-vf", "scale=900:-1,format=gray,lutrgb=r='if(gt(val,128),230,0)':g='if(gt(val,128),0,0)':b='if(gt(val,128),0,0)',pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#E60000", f"build/proc_{i}.jpg"], check=True)
@@ -50,8 +57,13 @@ for lang in ["pt-BR", "es", "en"]:
         subprocess.run(["ffmpeg", "-y", "-loop", "1", "-i", f"build/proc_{i}.jpg", "-i", ap, "-vf", vf, "-c:v", "libx264", "-tune", "stillimage", "-c:a", "aac", "-shortest", "-pix_fmt", "yuv420p", cp], check=True)
         clips.append(f"file 'clip_{lang}_{i}.mp4'")
     open(f"build/list_{lang}.txt", "w").write("\n".join(clips))
+    raw_mp4 = f"build/raw_{ESTILO}_{lang}.mp4"
     mp4 = f"build/video_{ESTILO}_{lang}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"build/list_{lang}.txt", "-c", "copy", mp4], check=True)
+    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", f"build/list_{lang}.txt", "-c", "copy", raw_mp4], check=True)
+    if bgm_path and os.path.exists(bgm_path):
+        subprocess.run(["ffmpeg", "-y", "-i", raw_mp4, "-stream_loop", "-1", "-i", bgm_path, "-filter_complex", "[1:a]volume=0.12[bg];[0:a][bg]amix=inputs=2:duration=first[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", mp4], check=True)
+    else:
+        os.replace(raw_mp4, mp4)
     requests.post(f"{tg_url}/sendVideo", data={"chat_id": TG_CHAT, "caption": f"🎬 [{lang}] {d['titulo']}\n{d['hashtags']}"}, files={"video": open(mp4, "rb")})
     if SOCIAL_KEY and len(SOCIAL_KEY) > 10:
         try:
