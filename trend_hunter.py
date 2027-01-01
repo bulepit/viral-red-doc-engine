@@ -2,10 +2,10 @@
 from openai import OpenAI
 
 PROVEDORES = [
-    {"nome": "NVIDIA NIM (Llama 3.3)", "base_url": "https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "meta/llama-3.3-70b-instruct"},
-    {"nome": "NVIDIA NIM (Nemotron)", "base_url": "https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "nvidia/llama-3.1-nemotron-70b-instruct"},
-    {"nome": "Groq", "base_url": "https://groq.com", "key_envs": ["GROQ_API_KEY"], "model": "llama-3.3-70b-versatile"},
-    {"nome": "OpenRouter", "base_url": "https://openrouter.ai", "key_envs": ["OPENROUTER_API_KEY"], "model": "meta-llama/llama-3.3-70b-instruct:free"}
+    {"nome": "NVIDIA NIM (Llama 3.3)", "base_url": "https://integrate.api.https://integrate.api.https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "meta/llama-3.3-70b-instruct"},
+    {"nome": "NVIDIA NIM (Nemotron)", "base_url": "https://integrate.api.https://integrate.api.https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "nvidia/llama-3.1-nemotron-70b-instruct"},
+    {"nome": "Groq", "base_url": "https://api.groq.com/openai/v1", "key_envs": ["GROQ_API_KEY"], "model": "llama-3.3-70b-versatile"},
+    {"nome": "OpenRouter", "base_url": "https://openrouter.ai/api/v1/api/v1", "key_envs": ["OPENROUTER_API_KEY"], "model": "meta-llama/llama-3.3-70b-instruct:free"}
 ]
 
 def obter_chave(lista_envs):

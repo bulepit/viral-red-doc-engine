@@ -36,7 +36,7 @@ def gerar_cena_visual(prompt_en, idx, idioma, duracao):
     clip_bruto = f"raw_{idioma}_{idx}.mp4"
     img_path = f"img_{idioma}_{idx}.jpg"
     prompt_full = urllib.parse.quote(f"3D Disney Pixar movie frame, expressive cute character, rich textures, volumetric lighting, 9:16 vertical, {prompt_en}")
-    url = f"https://pollinations.ai{prompt_full}?width=1080&height=1920&model=flux&nologo=true"
+    url = f"https://image.pollinations.ai/prompt/{prompt_full}?width=1080&height=1920&model=flux&nologo=true"
     r = requests.get(url, timeout=60)
     with open(img_path, "wb") as f:
         f.write(r.content)
@@ -106,7 +106,7 @@ def renderizar_idioma(idioma, dados_idioma, tema):
 def publicar_social(video_path, titulo, hashtags):
     if not SOCIAL_KEY:
         return "Sem SOCIAL_API_KEY"
-    url = "https://upload-post.com"
+    url = "https://api.upload-post.com/api/upload"
     headers = {"Authorization": f"Apikey {SOCIAL_KEY}"}
     with open(video_path, "rb") as f:
         files = {"video": f}
@@ -121,7 +121,7 @@ def publicar_social(video_path, titulo, hashtags):
 def enviar_telegram(video_path, legenda):
     if not TG_TOKEN or not TG_CHAT:
         return
-    url = f"https://telegram.org{TG_TOKEN}/sendVideo"
+    url = f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo"
     with open(video_path, "rb") as f:
         requests.post(url, data={"chat_id": TG_CHAT, "caption": legenda}, files={"video": f}, timeout=120)
 
@@ -139,7 +139,7 @@ def main():
 
     if TG_TOKEN and TG_CHAT:
         requests.post(
-            f"https://telegram.org{TG_TOKEN}/sendMessage",
+            f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
             json={"chat_id": TG_CHAT, "text": "\n".join(relatorio), "parse_mode": "Markdown"}
         )
 
