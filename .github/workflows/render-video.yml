@@ -59,6 +59,7 @@ jobs:
       - name: 6. Gerar Roteiro Viral (Rotacao Gratuita NVIDIA/Groq/OpenRouter)
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ESTILO: ${{ github.event.client_payload.estilo || github.event.inputs.estilo || 'pixar' }}
@@ -83,3 +84,4 @@ jobs:
             git commit -m "Atualiza historico de temas"
             git push
           fi
+
