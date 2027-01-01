@@ -2,14 +2,23 @@
 from openai import OpenAI
 
 PROVEDORES = [
-    {"nome": "NVIDIA NIM", "base_url": "https://nvidia.com", "key_env": "NVIDIA_API_KEY", "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"},
-    {"nome": "Groq", "base_url": "https://groq.com", "key_env": "GROQ_API_KEY", "model": "llama-3.3-70b-versatile"},
-    {"nome": "OpenRouter", "base_url": "https://openrouter.ai", "key_env": "OPENROUTER_API_KEY", "model": "meta-llama/llama-3.3-70b-instruct:free"}
+    {"nome": "NVIDIA NIM (Llama 3.3)", "base_url": "https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "meta/llama-3.3-70b-instruct"},
+    {"nome": "NVIDIA NIM (Nemotron)", "base_url": "https://nvidia.com", "key_envs": ["NVIDIA_API_KEY", "OPENAI_API_KEY"], "model": "nvidia/llama-3.1-nemotron-70b-instruct"},
+    {"nome": "Groq", "base_url": "https://groq.com", "key_envs": ["GROQ_API_KEY"], "model": "llama-3.3-70b-versatile"},
+    {"nome": "OpenRouter", "base_url": "https://openrouter.ai", "key_envs": ["OPENROUTER_API_KEY"], "model": "meta-llama/llama-3.3-70b-instruct:free"}
 ]
 
+def obter_chave(lista_envs):
+    for env_name in lista_envs:
+        val = os.environ.get(env_name, "").strip().strip('"').strip("'")
+        if val and "•" not in val:
+            return val
+    return ""
+
 def chamar_ia_com_rotacao(prompt):
+    erros = []
     for p in PROVEDORES:
-        api_key = os.environ.get(p["key_env"], "").strip()
+        api_key = obter_chave(p["key_envs"])
         if not api_key:
             continue
         try:
@@ -18,17 +27,26 @@ def chamar_ia_com_rotacao(prompt):
             res = client.chat.completions.create(
                 model=p["model"],
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.7
+                temperature=0.7,
+                max_tokens=2048
             )
             texto = res.choices[0].message.content.strip()
             if "```json" in texto:
                 texto = texto.split("```json")[1].split("```")[0].strip()
             elif "```" in texto:
                 texto = texto.split("```")[1].split("```")[0].strip()
+            inicio = texto.find("{")
+            fim = texto.rfind("}") + 1
+            if inicio != -1 and fim != -1:
+                texto = texto[inicio:fim]
             return json.loads(texto)
         except Exception as e:
-            print(f"Aviso: {p['nome']} falhou ou atingiu limite ({e}). Trocando para o proximo...")
-    raise RuntimeError("Todos os provedores gratuitos falharam. Verifique os Secrets no GitHub.")
+            msg = f"{p['nome']}: {type(e).__name__} - {str(e)[:180]}"
+            print(f"Aviso -> {msg}")
+            erros.append(msg)
+    if not erros:
+        raise RuntimeError("Nenhuma chave API valida encontrada nos Secrets (NVIDIA_API_KEY, GROQ_API_KEY ou OPENROUTER_API_KEY).")
+    raise RuntimeError("Todos os provedores falharam: " + " | ".join(erros))
 
 def get_trends(geo="BR"):
     try:
